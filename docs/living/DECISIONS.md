@@ -9,3 +9,6 @@
 - **按需角色退休保留身份。** `retire` 仅在空闲且无原生待答时先预留 `draining` 再停止受管 pane，保留角色、任务、收件箱与 worktree；未决提示记 `stale` 而非通过，不停止 adopted 外部会话；下次 spawn 递增代次。任务 #14，`internal/hub/retire.go`
 - **记忆分层且不自动扩权。** 加载顺序为全局偏好/想法、项目必需规范、项目可选资料；项目约束优先，IDEAS 不等于已批准指令。全局记忆改动必须有用户授权，不能把项目事实自动提升为全局偏好。`internal/policy/policy.go`、[交接约定](../HANDOFF.md)
 - **任务拆分与池化受控。** 子任务仅限已领取且 `allow_subtasks` 的负责人在自己的父任务下创建（两级）；池任务由声明对应 `pools` 的角色领取，按需角色按池容量 Auto-Scale。指挥权限由角色 `commander` 显式授予。迁移 007/008，`internal/hub/subtasks.go`、`internal/hub/task_pools.go`
+- **规范顺序与复查可覆写。** 角色 `policy_files` 先于工作区 `policy_files`；常驻任务可按合同版本用 `review_role` 指定复查者或 `none`（不自动关闭）。`801dbae`、`45a632f`
+- **`unknown` 不等于可强停。** 仅在用户确认已停止（`--confirm-stopped`）且无 `busy`/未决原生提示时，才允许 unknown 角色换代；死窗格如实显示已退出。`98b5cd7`
+- **重启保持窗口位置。** `--resume` 与死窗格原位 `respawn-pane`；普通换代先验证后 `swap-window` 回原编号，用户 split 不动。`7fbfcc2`

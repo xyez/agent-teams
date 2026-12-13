@@ -50,6 +50,21 @@ guard 使用原生 `--model gemini-4-neon-high`，订阅 `task.delivered` 并复
 - **飞书。** 支持多工作区 Bot 与一条命令建话题群，默认自动发现 `feishu.json`。
 - **总览。** 增加角色/任务 Tab、任务详情，并显示 `context_refs`、`owned_paths`（均为建议性交接字段，不构成强制写权限）。
 
+## v3 后续增量（`b51cf5b` 之后至 `7fbfcc2`，无新迁移，仍为 `008`）
+
+- **临时角色。** `task_create` 的 `ephemeral_cli` 为单个任务创建临时工作角色，同时存在上限 `MaxEphemeralRoles=4`，任务收尾后自动回收；`ephemeral_model` 可为其指定原生模型，缺 `ephemeral_cli` 或模型非法返回 400。
+- **角色 `model`。** 角色 policy 的 `model` 经 `ValidateModel`（空串可用；禁前导 `-`、空白/控制字符、超 128 字符）后透传：Codex 用 `-c model="..."`，Claude/AGY 用 `--model`。commander 的 `role_list` 返回 model，`role_create/role_update` 可设置或用空串清除，并同步工作区配置。
+- **复查覆写。** `task_create/task_amend` 顶层 `review_role` 可取 `none`（只交付、不自动关闭）或其他有效角色名，按合同版本记录；未重申则回到角色默认，自审、池单非法。`task_create` 描述提示派单前先做一轮反证。
+- **规范顺序。** 角色级 `policy_files` 现排在工作区 `policy_files` 之前：全局记忆 → 模板规范 → 角色 `policy_files` → 工作区 `policy_files` → 可选文件。
+- **事件与交接。** `task.closed` 携带负责人、标题及有界 `delivery_ref`；`task_claim` 返回确定性交接、上游交付与讨论上下文。
+- **`lead.discussion`。** AGY 指挥角色的真实对话按工作区/会话/用户 step 去重，静默 60 秒后攒批（最近 10 轮、总文本 ≤2400 runes），经同事务路由为 `lead.discussion` 事件，供订阅角色（如 docs）旁听。未到期批次仅在 Hub 进程内，关闭即丢弃。
+- **提醒补发。** Stop 切 idle 时若提醒返回 `ReminderAmbiguous`，复用 `recheckDraft` 同批复查一次（5 秒），避免待取件漏唤醒。
+- **`agt top`。**
+  - 外观：圆角卡片、中英文列宽对齐、状态配色、8 格上下文进度条（60%/80% 阈值）。交互式 TTY 才着色，`NO_COLOR`、`--once` 与非 TTY 保持纯文本。
+  - 内容：角色行显示 `name (cli · model)`，Codex 上下文如 `37% (95k/258k)`，AGY 取最后一条 `input_tokens+cache_read_tokens`（不猜窗口），无样本显示 `—`；存活但待回调的 unknown 显示「待同步」，死窗格显示「已退出」；首屏含任务简题与耗时、上次活跃时间和「最近动态」卡片（最多 5 条白名单事件）。
+  - 重启：`r`/`R` 重启选中角色。`unknown` 角色需确认已停止（`y` 附 `--confirm-stopped`，状态变化则取消）；Codex confirmed-unknown 允许热切代，`busy` 或未决原生提示仍拒绝；多工作区下不再误读默认 `workspace.json`。
+- **原位重启。** `--resume` 与死窗格用 `respawn-pane` 在同窗格复活；普通换代先验证就绪，再用 `swap-window` 换回精确窗口号并仅清理旧受管 pane，用户 split 保留，启动失败保留旧代。
+
 ## 活文档与可选记忆
 
 项目当前记忆放在 [有效决定](living/DECISIONS.md)、[待确认想法](living/IDEAS.md)、[当前状态](living/STATUS.md)。维护当前有效事实，不把对话或任务状态逐条抄成流水账；无变化不写文件。
